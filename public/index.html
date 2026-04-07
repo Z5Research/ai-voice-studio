@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Voice Studio</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #667eea;
+            --primary-dark: #5a67d8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f6f8fa;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        .hidden { display: none !important; }
+        
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, #764ba2 100%);
+            color: white;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header h1 { font-size: 1.3rem; }
+        .header-actions { display: flex; gap: 10px; }
+        
+        /* Buttons */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-outline { background: transparent; border: 2px solid white; color: white; }
+        .btn-outline:hover:not(:disabled) { background: rgba(255,255,255,0.1); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+        
+        /* Container */
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        /* Stats */
+        .stats-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .stat-item {
+            background: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        
+        /* Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 16px;
+        }
+        
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+        .card-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 8px; }
+        .card-meta { font-size: 0.85rem; color: var(--text-muted); }
+        
+        /* Form */
+        .form-group { margin-bottom: 16px; }
+        .form-label { display: block; font-weight: 500; margin-bottom: 6px; }
+        .form-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+        }
+        .form-input:focus { outline: none; border-color: var(--primary); }
+        
+        textarea.form-input { min-height: 300px; resize: vertical; font-family: inherit; }
+        
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .modal-title { font-size: 1.2rem; font-weight: 600; }
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-muted);
+        }
+        
+        /* Badge */
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge-success { background: #dcfce7; color: #166534; }
+        .badge-warning { background: #fef3c7; color: #92400e; }
+        .badge-danger { background: #fee2e2; color: #991b1b; }
+        
+        /* Progress */
+        .progress-bar {
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 12px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            transition: width 0.3s;
+        }
+        
+        /* Audio Player */
+        .audio-section {
+            margin-top: 20px;
+            padding: 16px;
+            background: var(--bg);
+            border-radius: 8px;
+        }
+        audio { width: 100%; margin-top: 10px; }
+        
+        /* Word Count */
+        .word-count {
+            text-align: right;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+        .empty-state h3 { margin-bottom: 8px; }
+        
+        /* Voice Select */
+        .voice-select {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .voice-option {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        .voice-option:hover { border-color: var(--primary); }
+        .voice-option.selected { border-color: var(--primary); background: rgba(102,126,234,0.1); }
+        .voice-option .name { font-weight: 600; }
+        .voice-option .price { font-size: 0.8rem; color: var(--text-muted); }
+        
+        /* Detail Header */
+        .detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .detail-header h2 { font-size: 1.4rem; }
+        
+        /* Course List */
+        .course-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .course-item:hover { box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+        .course-info h4 { margin-bottom: 4px; }
+        .course-info span { font-size: 0.85rem; color: var(--text-muted); }
+        .course-actions { display: flex; gap: 8px; }
+        
+        /* Status Panel */
+        .status-panel {
+            padding: 16px;
+            background: white;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        .status-title { font-weight: 600; margin-bottom: 10px; }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header { flex-direction: column; gap: 12px; }
+            .grid { grid-template-columns: 1fr; }
+            .voice-select { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <h1>🎙️ AI Voice Studio</h1>
+        <div class="header-actions">
+            <button class="btn btn-outline" onclick="showVoicesPage()">🎵 Voices</button>
+            <button class="btn btn-primary" onclick="showNewProjectModal()">+ New Project</button>
+        </div>
+    </header>
+    
+    <div class="container">
+        <!-- Stats Bar -->
+        <div class="stats-bar" id="stats-bar">
+            <div class="stat-item"><span id="stat-projects">0</span> Projects</div>
+            <div class="stat-item"><span id="stat-courses">0</span> Courses</div>
+            <div class="stat-item"><span id="stat-completed">0</span> Completed</div>
+            <div class="stat-item"><span id="stat-words">0</span> Words</div>
+        </div>
+        
+        <!-- Projects Page -->
+        <div id="projects-page">
+            <div id="projects-grid" class="grid"></div>
+            <div id="empty-projects" class="empty-state hidden">
+                <h3>No projects yet</h3>
+                <p>Click "+ New Project" to get started</p>
+            </div>
+        </div>
+        
+        <!-- Project Detail Page -->
+        <div id="project-detail-page" class="hidden">
+            <div class="detail-header">
+                <div>
+                    <button class="btn btn-outline" onclick="showProjectsPage()">← Back</button>
+                    <h2 id="project-title" style="display:inline; margin-left:12px;"></h2>
+                </div>
+                <button class="btn btn-success" onclick="showNewCourseModal()">+ New Course</button>
+            </div>
+            <div id="courses-list"></div>
+        </div>
+        
+        <!-- Course Edit Page -->
+        <div id="course-edit-page" class="hidden">
+            <div class="detail-header">
+                <button class="btn btn-outline" onclick="showProjectDetail(currentProject.id)">← Back</button>
+                <div class="header-actions">
+                    <button class="btn btn-danger btn-sm" onclick="deleteCourse(currentCourse.id)">Delete</button>
+                    <button class="btn btn-success" id="save-btn" onclick="saveCourse()">Save</button>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="form-group">
+                    <label class="form-label">Title</label>
+                    <input type="text" class="form-input" id="course-title" placeholder="Enter course title">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Voice</label>
+                    <select class="form-input" id="voice-select"></select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Script</label>
+                    <textarea class="form-input" id="course-script" placeholder="Enter your script here (max 10,000 characters)"></textarea>
+                    <div class="word-count">
+                        <span id="word-count">0</span> / 10,000 characters
+                    </div>
+                </div>
+                
+                <button class="btn btn-primary" id="generate-btn" onclick="generateAudio()">🎙️ Generate Speech</button>
+            </div>
+            
+            <!-- Status Panel -->
+            <div class="status-panel hidden" id="status-panel">
+                <div class="status-title" id="status-title">Processing...</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <!-- Audio Preview -->
+            <div class="audio-section hidden" id="audio-section">
+                <h4>🔊 Audio Preview</h4>
+                <audio id="audio-player" controls></audio>
+                <div style="margin-top:10px;">
+                    <a id="download-link" class="btn btn-primary btn-sm" download>⬇️ Download MP3</a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Voices Page -->
+        <div id="voices-page" class="hidden">
+            <div class="detail-header">
+                <h2>🎵 Voice Management</h2>
+                <button class="btn btn-primary" onclick="showNewVoiceModal()">+ Add Voice</button>
+            </div>
+            <div id="voices-list"></div>
+        </div>
+    </div>
+    
+    <!-- New Project Modal -->
+    <div id="new-project-modal" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">New Project</h3>
+                <button class="modal-close" onclick="hideModal('new-project-modal')">&times;</button>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Project Name</label>
+                <input type="text" class="form-input" id="new-project-name" placeholder="Enter project name">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description (Optional)</label>
+                <textarea class="form-input" id="new-project-desc" style="min-height:80px;" placeholder="Enter description"></textarea>
+            </div>
+            <button class="btn btn-primary" style="width:100%;" onclick="createProject()">Create Project</button>
+        </div>
+    </div>
+    
+    <!-- New Course Modal -->
+    <div id="new-course-modal" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">New Course</h3>
+                <button class="modal-close" onclick="hideModal('new-course-modal')">&times;</button>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Course Title</label>
+                <input type="text" class="form-input" id="new-course-title" placeholder="Enter course title">
+            </div>
+            <button class="btn btn-primary" style="width:100%;" onclick="createCourse()">Create Course</button>
+        </div>
+    </div>
+    
+    <!-- New Voice Modal -->
+    <div id="new-voice-modal" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Add Voice</h3>
+                <button class="modal-close" onclick="hideModal('new-voice-modal')">&times;</button>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Voice ID (from DashScope)</label>
+                <input type="text" class="form-input" id="new-voice-id" placeholder="e.g., cosyvoice-v3.5-flash-xxx">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Display Name</label>
+                <input type="text" class="form-input" id="new-voice-name" placeholder="e.g., My Voice">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Model</label>
+                <select class="form-input" id="new-voice-model">
+                    <option value="cosyvoice-v3.5-flash">cosyvoice-v3.5-flash (Fast)</option>
+                    <option value="cosyvoice-v3-flash">cosyvoice-v3-flash (Standard)</option>
+                    <option value="cosyvoice-v3.5-plus">cosyvoice-v3.5-plus (Premium)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Price (per 10,000 chars)</label>
+                <input type="number" class="form-input" id="new-voice-price" step="0.1" placeholder="0.8">
+            </div>
+            <button class="btn btn-primary" style="width:100%;" onclick="addVoice()">Add Voice</button>
+        </div>
+    </div>
+
+    <script>
+        const API = '/api';
+        let projects = [];
+        let voices = [];
+        let currentProject = null;
+        let currentCourse = null;
+        let pollInterval = null;
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadVoices();
+            loadProjects();
+            updateStats();
+        });
+        
+        // API calls
+        async function fetchAPI(endpoint, options = {}) {
+            const res = await fetch(API + endpoint, {
+                ...options,
+                headers: { 'Content-Type': 'application/json', ...options.headers }
+            });
+            return res.json();
+        }
+        
+        // Load data
+        async function loadProjects() {
+            projects = await fetchAPI('/projects');
+            renderProjects();
+        }
+        
+        async function loadVoices() {
+            voices = await fetchAPI('/voices');
+            renderVoiceSelect();
+        }
+        
+        async function updateStats() {
+            const stats = await fetchAPI('/stats');
+            document.getElementById('stat-projects').textContent = stats.projects;
+            document.getElementById('stat-courses').textContent = stats.courses;
+            document.getElementById('stat-completed').textContent = stats.completed;
+            document.getElementById('stat-words').textContent = stats.total_words || 0;
+        }
+        
+        // Render functions
+        function renderProjects() {
+            const grid = document.getElementById('projects-grid');
+            const empty = document.getElementById('empty-projects');
+            
+            if (projects.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            
+            empty.classList.add('hidden');
+            grid.innerHTML = projects.map(p => `
+                <div class="card" onclick="showProjectDetail('${p.id}')">
+                    <div class="card-title">${p.name}</div>
+                    <div class="card-meta">
+                        📚 ${p.course_count || 0} courses
+                        ${p.description ? ' • ' + p.description : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function renderVoiceSelect() {
+            const select = document.getElementById('voice-select');
+            select.innerHTML = voices.map(v => 
+                `<option value="${v.id}">${v.name} (${v.price}元/万字)</option>`
+            ).join('');
+        }
+        
+        // Navigation
+        function showProjectsPage() {
+            hideAllPages();
+            document.getElementById('projects-page').classList.remove('hidden');
+            document.getElementById('stats-bar').classList.remove('hidden');
+            loadProjects();
+        }
+        
+        function showProjectDetail(projectId) {
+            hideAllPages();
+            currentProject = projects.find(p => p.id === projectId);
+            document.getElementById('project-title').textContent = currentProject.name;
+            document.getElementById('project-detail-page').classList.remove('hidden');
+            loadCourses(projectId);
+        }
+        
+        function showCourseEdit(course) {
+            hideAllPages();
+            currentCourse = course;
+            document.getElementById('course-title').value = course.title;
+            document.getElementById('course-script').value = course.script || '';
+            document.getElementById('word-count').textContent = (course.script || '').length;
+            
+            if (course.voice_id && voices.find(v => v.id === course.voice_id)) {
+                document.getElementById('voice-select').value = course.voice_id;
+            }
+            
+            document.getElementById('course-edit-page').classList.remove('hidden');
+            
+            // Show audio if exists
+            if (course.audio_file && course.audio_status === 'completed') {
+                document.getElementById('audio-section').classList.remove('hidden');
+                document.getElementById('audio-player').src = `/audio/${course.audio_file}`;
+                document.getElementById('download-link').href = `/api/audio/download/${course.audio_file}`;
+                document.getElementById('download-link').download = `${course.title}.mp3`;
+            } else {
+                document.getElementById('audio-section').classList.add('hidden');
+            }
+            
+            // Show status if processing
+            if (course.audio_status === 'processing') {
+                document.getElementById('status-panel').classList.remove('hidden');
+                document.getElementById('status-title').textContent = 'Processing...';
+                document.getElementById('progress-fill').style.width = (course.audio_progress || 0) + '%';
+                startPolling(course.id);
+            } else {
+                document.getElementById('status-panel').classList.add('hidden');
+            }
+        }
+        
+        function showVoicesPage() {
+            hideAllPages();
+            document.getElementById('voices-page').classList.remove('hidden');
+            renderVoicesList();
+        }
+        
+        function hideAllPages() {
+            ['projects-page', 'project-detail-page', 'course-edit-page', 'voices-page'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById('stats-bar').classList.add('hidden');
+            if (pollInterval) clearInterval(pollInterval);
+        }
+        
+        // Courses
+        async function loadCourses(projectId) {
+            const courses = await fetchAPI(`/courses?project_id=${projectId}`);
+            const list = document.getElementById('courses-list');
+            
+            if (courses.length === 0) {
+                list.innerHTML = '<div class="empty-state"><h3>No courses yet</h3><p>Click "+ New Course" to add content</p></div>';
+                return;
+            }
+            
+            list.innerHTML = courses.map(c => `
+                <div class="course-item">
+                    <div class="course-info">
+                        <h4>${c.title}</h4>
+                        <span>${c.word_count || 0} chars • 
+                            <span class="badge ${c.audio_status === 'completed' ? 'badge-success' : c.audio_status === 'processing' ? 'badge-warning' : 'badge-danger'}">
+                                ${c.audio_status || 'pending'}
+                            </span>
+                        </span>
+                    </div>
+                    <div class="course-actions">
+                        <button class="btn btn-primary btn-sm" onclick="editCourse('${c.id}')">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteCourse('${c.id}')">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        async function editCourse(courseId) {
+            const course = await fetchAPI(`/courses/${courseId}`);
+            showCourseEdit(course);
+        }
+        
+        async function deleteCourse(courseId) {
+            if (!confirm('Delete this course?')) return;
+            await fetchAPI(`/courses/${courseId}`, { method: 'DELETE' });
+            showProjectDetail(currentProject.id);
+            updateStats();
+        }
+        
+        // Project CRUD
+        async function createProject() {
+            const name = document.getElementById('new-project-name').value.trim();
+            const desc = document.getElementById('new-project-desc').value.trim();
+            
+            if (!name) return alert('Please enter a project name');
+            
+            await fetchAPI('/projects', {
+                method: 'POST',
+                body: JSON.stringify({ name, description: desc })
+            });
+            
+            hideModal('new-project-modal');
+            document.getElementById('new-project-name').value = '';
+            document.getElementById('new-project-desc').value = '';
+            loadProjects();
+            updateStats();
+        }
+        
+        async function createCourse() {
+            const title = document.getElementById('new-course-title').value.trim();
+            
+            if (!title) return alert('Please enter a course title');
+            
+            const course = await fetchAPI('/courses', {
+                method: 'POST',
+                body: JSON.stringify({ 
+                    project_id: currentProject.id, 
+                    title 
+                })
+            });
+            
+            hideModal('new-course-modal');
+            document.getElementById('new-course-title').value = '';
+            showCourseEdit(course);
+            updateStats();
+        }
+        
+        // Voice CRUD
+        async function addVoice() {
+            const id = document.getElementById('new-voice-id').value.trim();
+            const name = document.getElementById('new-voice-name').value.trim();
+            const model = document.getElementById('new-voice-model').value;
+            const price = parseFloat(document.getElementById('new-voice-price').value) || 0.8;
+            
+            if (!id || !name) return alert('Please fill in Voice ID and Name');
+            
+            await fetchAPI('/voices', {
+                method: 'POST',
+                body: JSON.stringify({ id, name, model, price })
+            });
+            
+            hideModal('new-voice-modal');
+            loadVoices();
+            renderVoicesList();
+        }
+        
+        function renderVoicesList() {
+            const list = document.getElementById('voices-list');
+            list.innerHTML = voices.map(v => `
+                <div class="course-item">
+                    <div class="course-info">
+                        <h4>${v.name}</h4>
+                        <span>${v.model} • ${v.price}元/万字 ${v.is_default ? '• ⭐ Default' : ''}</span>
+                    </div>
+                    <div class="course-actions">
+                        ${!v.is_default ? `<button class="btn btn-danger btn-sm" onclick="deleteVoice('${v.id}')">Delete</button>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        async function deleteVoice(voiceId) {
+            if (!confirm('Delete this voice?')) return;
+            await fetchAPI(`/voices/${voiceId}`, { method: 'DELETE' });
+            loadVoices();
+            renderVoicesList();
+        }
+        
+        // Audio Generation
+        async function saveCourse() {
+            const title = document.getElementById('course-title').value.trim();
+            const script = document.getElementById('course-script').value;
+            const voiceId = document.getElementById('voice-select').value;
+            
+            if (!title) return alert('Please enter a title');
+            
+            await fetchAPI(`/courses/${currentCourse.id}`, {
+                method: 'PUT',
+                body: JSON.stringify({ title, script, voice_id: voiceId })
+            });
+            
+            document.getElementById('word-count').textContent = script.length;
+            alert('Saved!');
+        }
+        
+        async function generateAudio() {
+            const script = document.getElementById('course-script').value;
+            const voiceId = document.getElementById('voice-select').value;
+            
+            if (!script.trim()) return alert('Please enter a script');
+            if (!voiceId) return alert('Please select a voice');
+            
+            // Save first
+            await saveCourse();
+            
+            // Start generation
+            const result = await fetchAPI(`/generate/${currentCourse.id}`, {
+                method: 'POST',
+                body: JSON.stringify({ voice_id: voiceId })
+            });
+            
+            // Show progress
+            document.getElementById('status-panel').classList.remove('hidden');
+            document.getElementById('status-title').textContent = 'Generating...';
+            document.getElementById('progress-fill').style.width = '20%';
+            document.getElementById('audio-section').classList.add('hidden');
+            
+            startPolling(currentCourse.id);
+        }
+        
+        function startPolling(courseId) {
+            if (pollInterval) clearInterval(pollInterval);
+            
+            pollInterval = setInterval(async () => {
+                const status = await fetchAPI(`/courses/${courseId}/status`);
+                
+                document.getElementById('progress-fill').style.width = (status.audio_progress || 0) + '%';
+                
+                if (status.audio_status === 'completed') {
+                    clearInterval(pollInterval);
+                    document.getElementById('status-title').textContent = '✅ Completed!';
+                    
+                    // Show audio
+                    document.getElementById('audio-section').classList.remove('hidden');
+                    document.getElementById('audio-player').src = `/audio/${status.audio_file}`;
+                    document.getElementById('download-link').href = `/api/audio/download/${status.audio_file}`;
+                    
+                    // Refresh course
+                    const course = await fetchAPI(`/courses/${courseId}`);
+                    currentCourse = course;
+                    updateStats();
+                    
+                } else if (status.audio_status === 'failed') {
+                    clearInterval(pollInterval);
+                    document.getElementById('status-title').textContent = '❌ Failed: ' + (status.audio_error || 'Unknown error');
+                }
+            }, 2000);
+        }
+        
+        // Modals
+        function showNewProjectModal() {
+            document.getElementById('new-project-modal').classList.remove('hidden');
+        }
+        
+        function showNewCourseModal() {
+            document.getElementById('new-course-modal').classList.remove('hidden');
+        }
+        
+        function showNewVoiceModal() {
+            document.getElementById('new-voice-modal').classList.remove('hidden');
+        }
+        
+        function hideModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+        
+        // Word count
+        document.getElementById('course-script').addEventListener('input', function() {
+            document.getElementById('word-count').textContent = this.value.length;
+        });
+    </script>
+</body>
+</html>

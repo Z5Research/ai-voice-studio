@@ -1,0 +1,37 @@
+{
+  "name": "ai-voice-studio",
+  "version": "0.1.0",
+  "description": "A lightweight AI voice synthesis management system with project organization, course editing, and batch audio generation",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js"
+  },
+  "keywords": [
+    "ai",
+    "voice",
+    "tts",
+    "speech-synthesis",
+    "dashscope",
+    "cosyvoice",
+    "audio-generation"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "sql.js": "^1.8.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/ai-voice-studio.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-username/ai-voice-studio/issues"
+  },
+  "homepage": "https://github.com/your-username/ai-voice-studio#readme"
+}
